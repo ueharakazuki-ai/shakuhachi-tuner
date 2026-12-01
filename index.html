@@ -168,17 +168,20 @@ header h1{overflow:hidden;white-space:nowrap;min-width:0}
     <label class="f">見本の録音の入れ方
       <select id="tsrc"><option value="mix">全パートが入った1本の録音</option><option value="sep">パートごとに別々の録音</option></select>
     </label>
+    <label class="f" id="micpf">マイクで聞き取る音（入力）
+      <select id="micpoly"><option value="0">1つだけ（自分の音だけ・いちばん正確）</option><option value="1">重なった複数の音（合奏をまとめて録る）</option></select>
+    </label>
     <label class="f" id="tmutef">見本を再生するとき、自分のパートの音は
       <select id="tmute"><option value="0">聞こえる</option><option value="1">消す（ほかのパートだけ聞く）</option></select>
     </label>
     <div class="f" id="mixbox"><span>見本演奏（先生の録音ファイル）</span>
-      <input type="file" id="tfile" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4">
+      <input type="file" id="tfile" accept=".mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.mp4,.mov,.m4v,.webm,.3gp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac">
     </div>
     <div class="f" id="sepbox">
-      <div class="pf" id="pf0"><span class="pl" id="pl0" style="color:#2563c9">1番目のパート</span><input type="file" id="tf0" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"><div class="tstat" id="ps0">未選択</div></div>
-      <div class="pf" id="pf1"><span class="pl" id="pl1" style="color:#16875a">2番目のパート</span><input type="file" id="tf1" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"><div class="tstat" id="ps1">未選択</div></div>
-      <div class="pf" id="pf2"><span class="pl" id="pl2" style="color:#8a3fb5">3番目のパート</span><input type="file" id="tf2" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"><div class="tstat" id="ps2">未選択</div></div>
-      <div class="pf" id="pf3"><span class="pl" id="pl3" style="color:#b8730b">4番目のパート</span><input type="file" id="tf3" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.ogg,.mp4"><div class="tstat" id="ps3">未選択</div></div>
+      <div class="pf" id="pf0"><span class="pl" id="pl0" style="color:#2563c9">1番目のパート</span><input type="file" id="tf0" accept=".mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.mp4,.mov,.m4v,.webm,.3gp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac"><div class="tstat" id="ps0">未選択</div></div>
+      <div class="pf" id="pf1"><span class="pl" id="pl1" style="color:#16875a">2番目のパート</span><input type="file" id="tf1" accept=".mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.mp4,.mov,.m4v,.webm,.3gp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac"><div class="tstat" id="ps1">未選択</div></div>
+      <div class="pf" id="pf2"><span class="pl" id="pl2" style="color:#8a3fb5">3番目のパート</span><input type="file" id="tf2" accept=".mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.mp4,.mov,.m4v,.webm,.3gp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac"><div class="tstat" id="ps2">未選択</div></div>
+      <div class="pf" id="pf3"><span class="pl" id="pl3" style="color:#b8730b">4番目のパート</span><input type="file" id="tf3" accept=".mp3,.m4a,.wav,.aac,.ogg,.oga,.opus,.flac,.mp4,.mov,.m4v,.webm,.3gp,audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/ogg,audio/flac"><div class="tstat" id="ps3">未選択</div></div>
     </div>
     <div class="f"><div id="tstat" class="tstat">未選択</div><div id="partsnote" class="tstat"></div></div>
     <div class="f"><span>再生</span>
@@ -382,7 +385,7 @@ function assignOrdered(dets, last, lastT, now, K, med){
 //>>POLY
 
 /* ===== settings ===== */
-var DEF = {len:1.8, a4:440, trim:0, mode:'full', win:8, notation:'abc', acc:'flat', sens:5, color:'1', tab:'1', rlab:'1', trate:1, tlook:2, tvis:'1', tlat:0, tmic:'1', inId:'auto', outId:'default', parts:1, my:1, tsrc:'mix', tmute:'0'};
+var DEF = {len:1.8, a4:440, trim:0, mode:'full', win:8, notation:'abc', acc:'flat', sens:5, color:'1', tab:'1', rlab:'1', trate:1, tlook:2, tvis:'1', tlat:0, tmic:'1', inId:'auto', outId:'default', parts:1, my:1, tsrc:'mix', tmute:'0', micpoly:'1'};
 var S = Object.assign({}, DEF);
 try { var sv = JSON.parse(localStorage.getItem('shaku-tuner') || '{}'); Object.assign(S, sv); } catch(e){}
 function save(){ try { localStorage.setItem('shaku-tuner', JSON.stringify(S)); } catch(e){} }
@@ -462,7 +465,7 @@ function syncControls(){
   $('notation').value = S.notation; $('acc').value = S.acc; $('sens').value = S.sens; $('color').value = S.color; $('tab').value = S.tab; $('rlab').value = S.rlab;
   $('trate').value = String(S.trate); $('tlook').value = String(S.tlook); $('tvis').value = S.tvis; $('tlat').value = S.tlat; $('tlatv').textContent = S.tlat; $('tmic').value = S.tmic;
   $('hz').textContent = '基準 A4=' + S.a4 + ' Hz';
-  $('parts').value = String(KP()); $('my').value = String(MYI() + 1); $('tsrc').value = S.tsrc; $('tmute').value = S.tmute;
+  $('parts').value = String(KP()); $('my').value = String(MYI() + 1); $('tsrc').value = S.tsrc; $('tmute').value = S.tmute; $('micpoly').value = S.micpoly;
   syncTeachUI();
 }
 function bind(id, key, num){
@@ -644,7 +647,7 @@ function analyse(now){
     analyser.getFloatTimeDomainData(raw);
     var f = Math.max(1, Math.round(actx.sampleRate / 24000)), sr = actx.sampleRate / f;
     var thr = 0.02 * Math.pow(0.6, S.sens - 1);
-    if (K === 1){
+    if (K === 1 || S.micpoly !== '1'){
       var W = 1024, tauMax = Math.ceil(sr / 140), tauMin = Math.max(2, Math.floor(sr / 2800));
       var N = W + tauMax + 1, buf = new Float32Array(N), off = raw.length - N * f, e = 0;
       for (var i = 0; i < N; i++){
@@ -655,7 +658,7 @@ function analyse(now){
       rmsV = Math.sqrt(e / W);
       if (rmsV > thr){
         var r = yinDetect(buf, sr, W, tauMin, tauMax, 0.15);
-        if (r && r.clarity > 0.68) ms[0] = 69 + 12 * Math.log2(r.freq / S.a4);
+        if (r && r.clarity > 0.68) ms[my] = 69 + 12 * Math.log2(r.freq / S.a4);
       }
     } else {
       var pb = new Float32Array(PN), off2 = raw.length - PN * f, e2 = 0;
@@ -947,8 +950,38 @@ function seekTo(sec){
   sec = Math.max(0, Math.min(TP.dur, sec));
   TP.audio.currentTime = sec; TP.aM = sec; TP.aV = vnow;
 }
-$('tfile').addEventListener('change', function(){ loadMix(this.files && this.files[0]); });
-[0,1,2,3].forEach(function(k){ $('tf' + k).addEventListener('change', function(){ loadPart(k, this.files && this.files[0]); }); });
+/* 選んだ見本ファイルをこの端末（ブラウザ内）に保存しておき、次に開いたとき自動で読み込む */
+var IDBP = null;
+function idb(){
+  if (!IDBP) IDBP = new Promise(function(res){
+    try { var r = indexedDB.open('shaku-files', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('f'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ res(null); }; } catch(e){ res(null); }
+  });
+  return IDBP;
+}
+function idbDo(mode, fn){
+  return idb().then(function(db){
+    if (!db) return null;
+    return new Promise(function(res){
+      try { var t = db.transaction('f', mode), rq = fn(t.objectStore('f')); t.oncomplete = function(){ res(rq && rq.result !== undefined ? rq.result : null); }; t.onerror = t.onabort = function(){ res(null); }; } catch(e){ res(null); }
+    });
+  });
+}
+function keepFile(key, file){ if (file) idbDo('readwrite', function(st){ return st.put({name: file.name, blob: file}, key); }); else idbDo('readwrite', function(st){ return st.delete(key); }); }
+async function restoreFiles(){
+  var tok0 = TP.token, K = KP();
+  if (S.tsrc === 'sep'){
+    for (var k = 0; k < K; k++){
+      if (TP.pcm[k] || S.tsrc !== 'sep') continue;
+      var r = await idbDo('readonly', function(st){ return st.get('part' + k); });
+      if (r && r.blob) await loadPart(k, new File([r.blob], r.name || ('part' + (k + 1))));
+    }
+  } else if (!TP.src){
+    var m = await idbDo('readonly', function(st){ return st.get('mix'); });
+    if (m && m.blob && tok0 === TP.token && !TP.src && S.tsrc === 'mix') await loadMix(new File([m.blob], m.name || '見本'));
+  }
+}
+$('tfile').addEventListener('change', function(){ var f = this.files && this.files[0]; keepFile('mix', f); loadMix(f); });
+[0,1,2,3].forEach(function(k){ $('tf' + k).addEventListener('change', function(){ var f = this.files && this.files[0]; keepFile('part' + k, f); loadPart(k, f); }); });
 $('tplay').addEventListener('click', playToggle);
 $('bPlay').addEventListener('click', playToggle);
 $('tback').addEventListener('click', function(){ seekTo(0); });
@@ -982,7 +1015,7 @@ function syncTeachUI(){
   var sep = S.tsrc === 'sep', K = KP();
   $('mixbox').hidden = sep; $('sepbox').hidden = !sep;
   for (var k = 0; k < 4; k++){ $('pf' + k).hidden = k >= K; $('pl' + k).textContent = (k + 1) + '番目のパート' + (k === MYI() && K > 1 ? '（自分）' : ''); }
-  $('tmutef').hidden = !sep || K < 2; $('myf').hidden = K < 2;
+  $('tmutef').hidden = !sep || K < 2; $('myf').hidden = K < 2; $('micpf').hidden = K < 2;
   $('legend').hidden = K < 2; if (K > 1) buildLegend();
   $('partsnote').textContent = K < 2 ? '' : (sep
     ? 'パートごとの録音は、それぞれ1音ずつのメロディとして解析するので、いちばん正確です。再生では全部を重ねて聞こえます。'
@@ -990,13 +1023,14 @@ function syncTeachUI(){
 }
 $('parts').addEventListener('change', function(){
   S.parts = parseInt(this.value, 10) || 1; if (S.my > S.parts) S.my = S.parts; save(); syncControls(); resetVoices();
-  if (S.tsrc === 'sep') rebuildMix(); else reanalyseMix();
+  if (S.tsrc === 'sep'){ rebuildMix(); restoreFiles(); } else reanalyseMix();
 });
 $('my').addEventListener('change', function(){ setMy(parseInt(this.value, 10) || 1); });
 $('tsrc').addEventListener('change', function(){
   S.tsrc = this.value; save(); unloadTeacher(); $('tfile').value = ''; [0,1,2,3].forEach(function(k){ $('tf' + k).value = ''; pstat(k, '未選択'); });
-  tstat('未選択'); syncControls();
+  tstat('未選択'); syncControls(); restoreFiles();
 });
+$('micpoly').addEventListener('change', function(){ S.micpoly = this.value; save(); resetVoices(); });
 $('tmute').addEventListener('change', function(){ S.tmute = this.value; save(); if (S.tsrc === 'sep') rebuildMix(); });
 
 function updateReadout(now, m){
@@ -1203,7 +1237,7 @@ function loop(ts){
   requestAnimationFrame(loop);
 }
 
-syncControls(); resize();
+syncControls(); resize(); restoreFiles();
 showMsg('「開始」を押してマイクを許可し、尺八を吹いてください。<br><small>ピッチが横スクロールのグラフに記録されます。</small>');
 $('bStart').addEventListener('click', function(){ if (running) hideMsg(); });
 $('bDemo').addEventListener('click', hideMsg);
