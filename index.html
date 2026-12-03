@@ -162,14 +162,17 @@ header h1{overflow:hidden;white-space:nowrap;min-width:0}
     <label class="f">重奏のパート数（二重奏・三重奏・四重奏）
       <select id="parts"><option value="1">1（ソロ）</option><option value="2">2（二重奏）</option><option value="3">3（三重奏）</option><option value="4">4（四重奏）</option></select>
     </label>
-    <label class="f" id="myf">自分のパート（この線が太くなり、「先生との差」はこのパートと比べます）
+    <label class="f" id="myf">見本のパートのうち、自分のパート（「先生との差」はこのパートと比べます。入力が1つのときは、自分の線もこの色になります）
       <select id="my"><option value="1">1番目</option><option value="2">2番目</option><option value="3">3番目</option><option value="4">4番目</option></select>
     </label>
     <label class="f">見本の録音の入れ方
       <select id="tsrc"><option value="mix">全パートが入った1本の録音</option><option value="sep">パートごとに別々の録音</option></select>
     </label>
-    <label class="f" id="micpf">マイクで聞き取る音（入力）
-      <select id="micpoly"><option value="0">1つだけ（自分の音だけ・いちばん正確）</option><option value="1">重なった複数の音（合奏をまとめて録る）</option></select>
+    <label class="f" id="micpf">マイクで聞き取るパート数（入力）
+      <select id="mparts"><option value="1">1（自分の音だけ・いちばん正確）</option><option value="2">2（二重奏をまとめて録る）</option><option value="3">3（三重奏）</option><option value="4">4（四重奏）</option></select>
+    </label>
+    <label class="f" id="mmyf">入力の中で、自分のパートは
+      <select id="mmy"><option value="1">1番目（高い音）</option><option value="2">2番目</option><option value="3">3番目</option><option value="4">4番目</option></select>
     </label>
     <label class="f" id="tmutef">見本を再生するとき、自分のパートの音は
       <select id="tmute"><option value="0">聞こえる</option><option value="1">消す（ほかのパートだけ聞く）</option></select>
@@ -385,7 +388,7 @@ function assignOrdered(dets, last, lastT, now, K, med){
 //>>POLY
 
 /* ===== settings ===== */
-var DEF = {len:1.8, a4:440, trim:0, mode:'full', win:8, notation:'abc', acc:'flat', sens:5, color:'1', tab:'1', rlab:'1', trate:1, tlook:2, tvis:'1', tlat:0, tmic:'1', inId:'auto', outId:'default', parts:1, my:1, tsrc:'mix', tmute:'0', micpoly:'1'};
+var DEF = {len:1.8, a4:440, trim:0, mode:'full', win:8, notation:'abc', acc:'flat', sens:5, color:'1', tab:'1', rlab:'1', trate:1, tlook:2, tvis:'1', tlat:0, tmic:'1', inId:'auto', outId:'default', parts:1, my:1, tsrc:'mix', tmute:'0', mparts:1, mmy:1};
 var S = Object.assign({}, DEF);
 try { var sv = JSON.parse(localStorage.getItem('shaku-tuner') || '{}'); Object.assign(S, sv); } catch(e){}
 function save(){ try { localStorage.setItem('shaku-tuner', JSON.stringify(S)); } catch(e){} }
@@ -465,7 +468,7 @@ function syncControls(){
   $('notation').value = S.notation; $('acc').value = S.acc; $('sens').value = S.sens; $('color').value = S.color; $('tab').value = S.tab; $('rlab').value = S.rlab;
   $('trate').value = String(S.trate); $('tlook').value = String(S.tlook); $('tvis').value = S.tvis; $('tlat').value = S.tlat; $('tlatv').textContent = S.tlat; $('tmic').value = S.tmic;
   $('hz').textContent = '基準 A4=' + S.a4 + ' Hz';
-  $('parts').value = String(KP()); $('my').value = String(MYI() + 1); $('tsrc').value = S.tsrc; $('tmute').value = S.tmute; $('micpoly').value = S.micpoly;
+  $('parts').value = String(KP()); $('my').value = String(MYI() + 1); $('tsrc').value = S.tsrc; $('tmute').value = S.tmute; $('mparts').value = String(KM()); $('mmy').value = String(OWN() + 1);
   syncTeachUI();
 }
 function bind(id, key, num){
@@ -625,6 +628,9 @@ function demoMidi(t){
 
 var PCOL = ['#2563c9', '#16875a', '#8a3fb5', '#b8730b'];       // パートの色（1〜4）
 function KP(){ return Math.max(1, Math.min(4, S.parts | 0 || 1)); }
+function KM(){ return Math.max(1, Math.min(4, S.mparts | 0 || 1)); }
+function KD(){ return Math.max(KP(), KM()); }
+function OWN(){ return KM() === 1 ? MYI() : Math.min(KM(), Math.max(1, S.mmy | 0 || 1)) - 1; }
 function MYI(){ return Math.min(KP(), Math.max(1, S.my | 0 || 1)) - 1; }
 var recentK = [[], [], [], []], lastV = [null, null, null, null], lastVT = [-9, -9, -9, -9];
 function resetVoices(){ recentK = [[], [], [], []]; lastV = [null, null, null, null]; lastVT = [-9, -9, -9, -9]; }
@@ -639,7 +645,7 @@ function demoVoices(t, K){
 }
 
 function analyse(now){
-  var K = KP(), my = MYI(), ms = [null, null, null, null], rmsV = 0;
+  var K = KD(), KMi = KM(), my = OWN(), ms = [null, null, null, null], rmsV = 0;
   if (demo){
     if (K > 1){ ms = demoVoices(now, K); lvl = ms[0] === null ? 0.1 : 0.6; }
     else { ms[0] = demoMidi(now); lvl = ms[0] === null ? 0.1 : 0.6; }
@@ -647,7 +653,7 @@ function analyse(now){
     analyser.getFloatTimeDomainData(raw);
     var f = Math.max(1, Math.round(actx.sampleRate / 24000)), sr = actx.sampleRate / f;
     var thr = 0.02 * Math.pow(0.6, S.sens - 1);
-    if (K === 1 || S.micpoly !== '1'){
+    if (KMi === 1){
       var W = 1024, tauMax = Math.ceil(sr / 140), tauMin = Math.max(2, Math.floor(sr / 2800));
       var N = W + tauMax + 1, buf = new Float32Array(N), off = raw.length - N * f, e = 0;
       for (var i = 0; i < N; i++){
@@ -669,10 +675,10 @@ function analyse(now){
       for (var j2 = PN - 1024; j2 < PN; j2++) e2 += pb[j2] * pb[j2];
       rmsV = Math.sqrt(e2 / 1024);
       if (rmsV > thr){
-        var dets = polyDetect(pb, 0, sr, K, 140, 2800).map(function(d){ return 69 + 12 * Math.log2(d.f / S.a4); });
+        var dets = polyDetect(pb, 0, sr, KMi, 140, 2800).map(function(d){ return 69 + 12 * Math.log2(d.f / S.a4); });
         var hints = [null, null, null, null];
-        if (TP.playing){ var te = teachEff(); for (var hk = 0; hk < K; hk++) hints[hk] = teachMidiAt(te, hk); }
-        ms = assignVoices(dets, lastV, lastVT, now, K, hints, my, true);
+        if (TP.playing){ var te = teachEff(); for (var hk = 0; hk < KMi; hk++) hints[hk] = teachMidiAt(te, hk); }
+        ms = assignVoices(dets, lastV, lastVT, now, KMi, hints, my, true);
         while (ms.length < 4) ms.push(null);
       }
     }
@@ -1000,13 +1006,14 @@ function teachCompare(m){                         // 自分の音 − 見本の�
 }
 
 /* ===== 重奏（パート）の設定 ===== */
+function setOwn(n){ if (KM() === 1) setMy(n); else { S.mmy = n; save(); syncControls(); resetVoices(); } }
 function setMy(n){ S.my = n; save(); syncControls(); resetVoices(); if (S.tsrc === 'sep' && S.tmute === '1') rebuildMix(); }
 function buildLegend(){
-  var el = $('legend'), K = KP(), my = MYI(); el.innerHTML = '';
+  var el = $('legend'), K = KD(), my = OWN(); el.innerHTML = '';
   for (var k = 0; k < K; k++){
     var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (k === my ? ' my' : '');
     b.style.setProperty('--c', PCOL[k]); b.textContent = (k + 1) + (k === my ? '　★自分' : '');
-    (function(n){ b.addEventListener('click', function(){ setMy(n); }); })(k + 1);
+    (function(n){ b.addEventListener('click', function(){ setOwn(n); }); })(k + 1);
     el.appendChild(b);
   }
   var s = document.createElement('span'); s.className = 'lgn'; s.textContent = 'タップで自分のパートを選択'; el.appendChild(s);
@@ -1015,8 +1022,8 @@ function syncTeachUI(){
   var sep = S.tsrc === 'sep', K = KP();
   $('mixbox').hidden = sep; $('sepbox').hidden = !sep;
   for (var k = 0; k < 4; k++){ $('pf' + k).hidden = k >= K; $('pl' + k).textContent = (k + 1) + '番目のパート' + (k === MYI() && K > 1 ? '（自分）' : ''); }
-  $('tmutef').hidden = !sep || K < 2; $('myf').hidden = K < 2; $('micpf').hidden = K < 2;
-  $('legend').hidden = K < 2; if (K > 1) buildLegend();
+  $('tmutef').hidden = !sep || K < 2; $('myf').hidden = K < 2; $('mmyf').hidden = KM() < 2;
+  $('legend').hidden = KD() < 2; if (KD() > 1) buildLegend();
   $('partsnote').textContent = K < 2 ? '' : (sep
     ? 'パートごとの録音は、それぞれ1音ずつのメロディとして解析するので、いちばん正確です。再生では全部を重ねて聞こえます。'
     : '1本に混ざった録音から、' + K + '声を聞き分けます。オクターブ違いで同時に鳴る音や、音量が大きく違う声は見落とすことがあります。パートごとの録音があれば、そちらが正確です。');
@@ -1030,7 +1037,8 @@ $('tsrc').addEventListener('change', function(){
   S.tsrc = this.value; save(); unloadTeacher(); $('tfile').value = ''; [0,1,2,3].forEach(function(k){ $('tf' + k).value = ''; pstat(k, '未選択'); });
   tstat('未選択'); syncControls(); restoreFiles();
 });
-$('micpoly').addEventListener('change', function(){ S.micpoly = this.value; save(); resetVoices(); });
+$('mparts').addEventListener('change', function(){ S.mparts = parseInt(this.value, 10) || 1; if (S.mmy > S.mparts) S.mmy = S.mparts; save(); syncControls(); resetVoices(); });
+$('mmy').addEventListener('change', function(){ S.mmy = parseInt(this.value, 10) || 1; save(); syncControls(); resetVoices(); });
 $('tmute').addEventListener('change', function(){ S.tmute = this.value; save(); if (S.tsrc === 'sep') rebuildMix(); });
 
 function updateReadout(now, m){
@@ -1064,7 +1072,7 @@ function draw(now){
   ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper');
   ctx.fillRect(0, 0, w, h);
   var ro = roMidi(), lo, hi;
-  var K = KP(), my = MYI(), showT = !!(hasT() && S.tvis === '1'), med = showT ? teachEff() : 0, look = showT ? S.tlook : 0;
+  var K = KP(), KDn = KD(), own = OWN(), my = MYI(), showT = !!(hasT() && S.tvis === '1'), med = showT ? teachEff() : 0, look = showT ? S.tlook : 0;
   if (S.mode === 'full'){ lo = ro - 2; hi = lo + 33; }
   else {
     var span = {f26:26, f14:14, f8:8}[S.mode] || 14;
@@ -1167,7 +1175,7 @@ function draw(now){
 
   // 自分の演奏
   var color = S.color === '1', last = null, lastOk = false;
-  if (K === 1){
+  if (KDn === 1){
     ctx.lineWidth = 2.6;
     var prev = null;
     for (var i = 0; i < hist.length; i++){
@@ -1185,10 +1193,10 @@ function draw(now){
     lastOk = !!(last && last.m !== null && now - last.t < 0.2);
   }
   var myY = null;
-  if (K > 1){
-    var order = []; for (var oq = 0; oq < K; oq++) if (oq !== my) order.push(oq); order.push(my);     // 自分のパートを最後（いちばん上）に描く
+  if (KDn > 1){
+    var order = []; for (var oq = 0; oq < KDn; oq++) if (oq !== own) order.push(oq); order.push(own);     // 自分のパートを最後（いちばん上）に描く
     for (var oi = 0; oi < order.length; oi++){
-      var vk = order[oi], bold = vk === my, pv = null, lastP = null;
+      var vk = order[oi], bold = vk === own, pv = null, lastP = null;
       ctx.lineWidth = bold ? 4 : 2; ctx.strokeStyle = PCOL[vk]; ctx.globalAlpha = bold ? 1 : 0.8;
       for (var hi2 = 0; hi2 < hist.length; hi2++){
         var hp = hist[hi2], vv = hp.v ? hp.v[vk] : null;
@@ -1212,7 +1220,7 @@ function draw(now){
     if (lastOk){ ctx.strokeStyle = K === 1 ? 'rgba(47,99,176,.7)' : PCOL[my]; ctx.globalAlpha = K === 1 ? 1 : 0.7; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(penX, yT); ctx.lineTo(penX, yOf(last.m)); ctx.stroke(); ctx.globalAlpha = 1; }
     ctx.fillStyle = K === 1 ? 'rgba(47,99,176,.75)' : PCOL[my]; ctx.globalAlpha = K === 1 ? 1 : 0.55; ctx.beginPath(); ctx.arc(penX, yT, 5.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
   }
-  if (lastOk && K === 1){
+  if (lastOk && KDn === 1){
     ctx.fillStyle = '#c8392b'; ctx.beginPath(); ctx.arc(xOf(last.t), yOf(last.m), 5, 0, 7); ctx.fill();
   }
   ctx.restore();
@@ -1227,7 +1235,7 @@ function loop(ts){
     var pred = TP.aM + (vnow - TP.aV) * S.trate, act = TP.audio.currentTime;
     if (Math.abs(act - pred) > 0.04){ TP.aM = pred + 0.3 * (act - pred); TP.aV = vnow; }
   }
-  if (running && vnow - lastRun >= (KP() > 1 ? 0.04 : 0.014)){ lastRun = vnow; analyse(vnow); }
+  if (running && vnow - lastRun >= (KM() > 1 ? 0.04 : 0.014)){ lastRun = vnow; analyse(vnow); }
   draw(vnow);
   if (TP.ready && t - lastUi > 0.1){
     lastUi = t; var tm = teachMedia();
